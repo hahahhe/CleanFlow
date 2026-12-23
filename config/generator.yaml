@@ -1,0 +1,93 @@
+# 가상 데이터 생성기 설정. 수치의 근거는 docs/generator_design.md 참고
+seed: 42
+source: json/all_data.json
+start: "2023-12-27T00:00:00+00:00"
+days: 1
+vessels: 100
+
+tracks:
+  max_speed_kn: 40          # 생성 결과의 환산 속력 상한
+  min_points: 5             # 템플릿으로 쓸 최소 기록 수
+  min_duration_s: 600       # 템플릿으로 쓸 최소 기록 시간
+  stationary_kn: 1          # 중앙 속력이 이보다 느리면 정박선
+  interval_moving_s: 120
+  interval_stationary_s: 360
+  interval_jitter: 0.2      # 측정 간격의 흔들림 비율
+  speed_factor: [0.8, 1.1]  # 템플릿 대비 속도 배율
+  dwell_s: [0, 7200]        # 경로 양 끝에서 머무는 시간
+
+field:
+  length_km: 30
+  time_h: 6
+  features: 64
+  shared: 0.7               # 모든 항목이 공유하는 장의 비중
+  sensor_bias: 0.02         # 배마다 고정된 편차
+  sensor_noise: 0.02        # 측정마다 생기는 잡음
+  # 장의 진폭. do_saturation은 %p, 나머지는 로그 배율
+  amplitude:
+    do_saturation: 6
+    chlorophyll: 0.2
+    din: 0.2
+    dip: 0.2
+    transparency: 0.2
+    organic_n: 0.25
+    organic_p: 0.25
+    oil_ppm: 0.4
+
+# 해역 중심과 배경 기준값. 실측이 아니라 시연용 가정값이다.
+# 해역 경계에서 값이 튀지 않도록 중심까지의 거리로 섞는다.
+region_blend_km: 80
+regions:
+  busan:
+    center: [35.1, 129.1]
+    base: {do_saturation: 92, chlorophyll: 5.2, din: 185, dip: 28, transparency: 3.0, organic_n: 110, organic_p: 10, oil_ppm: 0.02}
+  south_coast:
+    center: [34.7, 128.0]
+    base: {do_saturation: 94, chlorophyll: 4.8, din: 165, dip: 25, transparency: 3.4, organic_n: 100, organic_p: 9, oil_ppm: 0.015}
+  incheon:
+    center: [37.3, 126.5]
+    base: {do_saturation: 91, chlorophyll: 5.4, din: 195, dip: 29, transparency: 2.8, organic_n: 120, organic_p: 11, oil_ppm: 0.02}
+  bohai:
+    center: [38.6, 118.2]
+    base: {do_saturation: 90, chlorophyll: 5.5, din: 200, dip: 29, transparency: 2.8, organic_n: 125, organic_p: 11, oil_ppm: 0.025}
+
+# 오염 이벤트. 실제 해양 확산 모델이 아니라 시연용으로 단순화한 가정이다.
+events:
+  per_100_vessel_days: 3      # 0이면 이벤트 없음
+  start_window: [0.05, 0.85]  # 전체 기간 중 이벤트가 시작될 수 있는 구간
+  magnitude: [0.25, 0.8]
+  radius_km: [0.5, 1.0]
+  drift_sd_kmh: 0.5
+  spread_per_h: 0.5           # 면적이 커지는 속도
+  growth_h: 0.15              # 배출이 퍼지기까지 걸리는 시간
+  decay_h: 8
+  min_impact: 0.02            # 센서 잡음에 묻히는 약한 영향은 무시한다
+  # 영향 1일 때의 변화. do_saturation은 %p, 나머지는 로그 배율
+  effect:
+    do_saturation: -45
+    chlorophyll: 0.55
+    din: 0.7
+    dip: 0.7
+    transparency: -0.9
+    oil_ppm: 5
+
+# 데이터 불량 비율. 모두 0이면 불량 없음
+faults:
+  missing: 0.01
+  duplicate: 0.005
+  out_of_range: 0.003
+  position_jump: 0.002
+  jump_degrees: [0.5, 2.0]
+  stuck_ships: 0.01           # 행이 아니라 배의 비율
+  stuck_hours: [3, 12]
+
+# 정상 값의 상한(하한은 0). 범위 검사와 범위 밖 값 생성이 같이 쓴다
+valid_max:
+  do_saturation: 150
+  chlorophyll: 100
+  din: 2000
+  dip: 300
+  tn: 5000
+  tp: 1000
+  transparency: 30
+  oil_ppm: 1000
